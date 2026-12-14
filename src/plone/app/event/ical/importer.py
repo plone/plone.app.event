@@ -324,14 +324,9 @@ def download_ical(url, limit=MAXIMUM_ICAL_IMPORT_SIZE_BYTES):
     This function may raise exceptions from the requests library, or raise its
     own ValueErrors.  The caller should catch and handle this, if wanted.
 
-    For testing, you could create a 10 MB file: `truncate -s 10M 10m.txt`.
-    Then run `python -m http.server [optional port]` to serve it.
-
-    For testing if streaming connections are handled correctly, just upload
-    a file to Plone (possibly in a separate instance) and use its download
-    url.  You can edit `plone.namedfile.utils/__init__.py` function
-    `filestream_range_iterator`  and add some logging or a `time.sleep`
-    in its `read` method.
+    See tests/test_download.py for tests with a local server.  Note that
+    downloading from a local server is refused, unless you switch off the
+    address check.
     """
     # Only connect to public IP addresses: the url validator only checks the
     # host name, which may still resolve to an internal address.
