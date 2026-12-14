@@ -68,6 +68,7 @@ dependencies = [
     "plone.uuid",
     "pytz",
     "requests",
+    "urllib3>=2",
     "z3c.form",
 ]
 keywords = ["plone", "event"]

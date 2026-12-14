@@ -1,6 +1,7 @@
 from html import unescape
 from plone.app.event import _
 from plone.app.event import base
+from plone.app.event._download import _download
 from plone.app.event.base import _normal_url_validator
 from plone.app.event.base import AnnotationAdapter
 from plone.app.event.interfaces import IICalendarImportEnabled
@@ -36,7 +37,6 @@ import icalendar
 import logging
 import os
 import random
-import requests
 import transaction
 
 logger = logging.getLogger(__name__)
@@ -318,7 +318,7 @@ def download_ical(url, limit=MAXIMUM_ICAL_IMPORT_SIZE_BYTES):
     no_file_protocol_url function.
 
     We add a timeout and limit the maximum data we read, to avoid requesting
-    a 2 GB file.
+    a 2 GB file.  We only connect to public IP addresses.
 
     This function may raise exceptions from the requests library, or raise its
     own ValueErrors.  The caller should catch and handle this, if wanted.
@@ -332,27 +332,11 @@ def download_ical(url, limit=MAXIMUM_ICAL_IMPORT_SIZE_BYTES):
     `filestream_range_iterator`  and add some logging or a `time.sleep`
     in its `read` method.
     """
-    if limit <= 0:
-        raise ValueError("You must pass a limit for the number of bytes.")
-    # Don't allow redirects.  Otherwise that could circumvent our url validator.
-    # A connect and read timeout of slightly more than 3 seconds is recommended.
-    # See https://docs.python-requests.org/en/latest/user/advanced/#timeouts
-    response = requests.get(url, stream=True, allow_redirects=False, timeout=3.5)
-    response.raise_for_status()
-
-    # Check the content length header, if it exists.
-    length = response.headers.get("Content-Length")
-    if length and int(length) > limit:
-        raise ValueError("Content-Length header too large")
-
-    # Try to read at most until limit plus 1 bytes.  We may get less, which
-    # is fine.  If we get more than the limit, then we refuse: we don't want
-    # to load a multi Gigabyte file.  Note that internally this may very
-    # well use multiple chunked requests.
-    for chunk in response.iter_content(limit + 1):
-        if len(chunk) > limit:
-            raise ValueError("Downloaded too much content.")
-    return chunk
+    # Only connect to public IP addresses: the url validator only checks the
+    # host name, which may still resolve to an internal address.
+    # Do not follow redirects, otherwise that could circumvent our validator.
+    content, response = _download(url, limit)
+    return content
 
 
 class IIcalendarImportSettings(Interface):
