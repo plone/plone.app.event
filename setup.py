@@ -49,6 +49,7 @@ setup(
         "plone.base",
         "Products.statusmessages",
         "requests",
+        "urllib3>=2",
         "icalendar",  # >4.0.2
         "Products.DateRecurringIndex",
         "Products.ZCatalog",
