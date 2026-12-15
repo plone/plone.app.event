@@ -8,6 +8,18 @@ Changelog
 
 .. towncrier release notes start
 
+5.2.5 (2026-12-15)
+------------------
+
+Bug fixes:
+
+
+- Security: when importing an ical url, only connect to public IP addresses.
+  A host name may pass the url validator, but still resolve to an internal address.
+  Also enforce the size limit for chunked responses, and read all chunks instead of only the last one.
+  [maurits]
+
+
 5.2.4 (2026-06-23)
 ------------------
 
