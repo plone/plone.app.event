@@ -8,6 +8,27 @@ Changelog
 
 .. towncrier release notes start
 
+6.0.2 (2026-12-15)
+------------------
+
+Bug fixes:
+
+
+- Security: when importing an ical url, only connect to public IP addresses.
+  A host name may pass the url validator, but still resolve to an internal address.
+  Also enforce the size limit for chunked responses, and read all chunks instead of only the last one.
+  [maurits]
+
+
+Internal:
+
+
+- Move package metadata from ``setup.py`` to ``pyproject.toml``.
+  [plone devs]
+- Update configuration files.
+  [plone devs]
+
+
 6.0.1 (2026-06-23)
 ------------------
 
