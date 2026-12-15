@@ -8,3 +8,6 @@ build:
       # If docs are ever built again, it will be from master.
       # See https://github.com/plone/plone.app.event/issues/434
       - exit 183
+
+sphinx:
+  configuration: docs/conf.py
