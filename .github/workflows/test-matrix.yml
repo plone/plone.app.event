@@ -5,6 +5,9 @@ name: Tests
 
 on:
   push:
+  # Pull requests from forks: the push above runs in the fork, not here.
+  # The jobs skip pull requests from this repository, the push covers them.
+  pull_request:
   workflow_dispatch:
 
 jobs:
