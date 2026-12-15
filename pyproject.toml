@@ -148,6 +148,7 @@ ignore = [
     "dependabot.yml",
     "mx.ini",
     "tox.ini",
+    ".readthedocs.yaml",
 
 ]
 
