@@ -1,16 +1,19 @@
 # Generated from:
-# https://github.com/plone/meta/tree/main/src/plone/meta/default
+# https://github.com/plone/meta/tree/2.x/src/plone/meta/default
 # See the inline comments on how to expand/tweak this configuration file
 [meta]
 template = "default"
-commit-id = "2.0.1.dev0"
+commit-id = "2.14.0"
 
 [pyproject]
-dependencies_ignores = "['plone.app.layout', 'Products.DateRecurringIndex']"
+dependencies_ignores = "['plone.app.layout', 'Products.DateRecurringIndex', 'setuptools']"
 codespell_ignores = "discreet,assertin,thet"
 
 [flake8]
 extra_lines = """
 per-file-ignores =
-    plone/app/event/ical/__init__.py:F401
+    src/plone/app/event/ical/__init__.py:F401
 """
+
+[tox]
+test_matrix = {"6.1" = ["*"], "6.0" = ["*"]}

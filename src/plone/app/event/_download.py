@@ -26,7 +26,6 @@ import requests
 import socket
 import sys
 
-
 # Read the response in pieces of this size.  This is not the size limit.
 _READ_CHUNK_SIZE = 65536
 
