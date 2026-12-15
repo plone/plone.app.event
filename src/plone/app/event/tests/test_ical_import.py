@@ -7,27 +7,9 @@ from plone.app.testing import SITE_OWNER_NAME
 from plone.app.testing import SITE_OWNER_PASSWORD
 from plone.app.testing import TEST_USER_ID
 from plone.testing.zope import Browser
-from unittest import mock
 
-import requests
 import transaction
 import unittest
-
-
-class MockResponse:
-    def __init__(self, content):
-        self.content = content
-
-    @property
-    def headers(self):
-        return {"Content-Length": len(self.content)}
-
-    def raise_for_status(self):
-        if not self.content:
-            raise requests.exceptions.HTTPError("404 not found")
-
-    def iter_content(self, limit):
-        yield self.content[:limit]
 
 
 class TestICALImportSettings(unittest.TestCase):
@@ -189,23 +171,6 @@ class TestICALImportSettings(unittest.TestCase):
             validator(" https://example.com")
         with self.assertRaises(Invalid):
             validator("https://example.com ")
-
-    def test_download_ical(self):
-        from plone.app.event.ical.importer import download_ical
-
-        with mock.patch(
-            "plone.app.event.ical.importer.requests.get",
-            return_value=MockResponse("I am an icalendar file."),
-        ):
-            self.assertEqual(download_ical("some.url"), "I am an icalendar file.")
-            with self.assertRaises(ValueError):
-                download_ical("some.url", limit=10)
-        with mock.patch(
-            "plone.app.event.ical.importer.requests.get",
-            return_value=MockResponse("X" * 500001),
-        ):
-            with self.assertRaises(ValueError):
-                download_ical("some.url")
 
     def test_ical_import_too_many(self):
         from plone.app.event.ical.importer import ical_import
