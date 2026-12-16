@@ -234,12 +234,20 @@ class TestDownload(unittest.TestCase):
     def test_chunked_too_large(self):
         """The size limit holds for chunked responses."""
         chunk_size = 1024
-        data = b"x" * chunk_size * 1000
+        data = b"x" * chunk_size * 4000
+
+        def send(handler):
+            # Use a small send buffer.  Otherwise the server may write all
+            # data into the socket buffers before the client has even started
+            # reading.  On Linux these buffers can grow to several megabytes.
+            handler.connection.setsockopt(
+                socket.SOL_SOCKET, socket.SO_SNDBUF, 4 * chunk_size
+            )
+            handler.send_chunked(data, chunk_size)
+
         with local_server() as server:
             port = server.server_address[1]
-            server.routes["/path"] = lambda handler: handler.send_chunked(
-                data, chunk_size
-            )
+            server.routes["/path"] = send
             with self.assertRaises(ValueError):
                 _download_module._download(
                     f"http://127.0.0.1:{port}/path", 10 * chunk_size
