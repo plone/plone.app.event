@@ -1,4 +1,5 @@
 # sphinx configuration
+from importlib.metadata import version as get_version
 
 project = "plone.app.event"
 copyright = "2012, Plone Foundation"
@@ -13,7 +14,6 @@ extensions = [
 master_doc = "index"
 
 language = "en"
+html_theme = "sphinx_rtd_theme"
 
-from pkg_resources import get_distribution  # noqa: E402
-
-version = release = get_distribution(project).version
+version = release = get_version(project)

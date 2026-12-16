@@ -1,0 +1,6 @@
+Add a Read the Docs configuration that skips the build.
+The documentation there is very outdated, and the build failed for every pull request.
+The configuration contains the commands to build the docs again, commented out.
+Fix the Sphinx configuration: replace ``pkg_resources``.
+See `issue 434 <https://github.com/plone/plone.app.event/issues/434>`_.
+[maurits]

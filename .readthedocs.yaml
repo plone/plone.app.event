@@ -1,0 +1,27 @@
+version: 2
+build:
+  os: ubuntu-24.04
+  tools:
+    python: "3.13"
+  jobs:
+    post_checkout:
+      # Our latest Read the Docs build is from 1.1.x.
+      # https://ploneappevent.readthedocs.io/en/latest/index.html
+      # So it is very outdated.
+      # If anyone is willing to update it, see
+      # https://github.com/plone/plone.app.event/issues/434
+      # The next line tells Read the Docs to skip the build,
+      # so you won't get an error in CI.
+      - exit 183
+    # To build the docs, remove the post_checkout section above,
+    # and uncomment the install section below.
+    # install:
+    #   # The API docs use autodoc, so the package must be importable.
+    #   # Use the Plone constraints, but without the pin for this package itself.
+    #   - curl -sSfL https://dist.plone.org/release/6.2-dev/constraints.txt | grep -v '^plone\.app\.event=' > /tmp/constraints.txt
+    #   # Products.CMFPlone is not a dependency of this package,
+    #   # but some of the modules documented here import it indirectly.
+    #   - pip install -c /tmp/constraints.txt . Products.CMFPlone sphinx sphinx-rtd-theme
+
+sphinx:
+  configuration: docs/conf.py
