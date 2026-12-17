@@ -341,8 +341,10 @@ class TestBaseModule(unittest.TestCase):
         self.assertTrue(isinstance(date_spelled["wkday_name"], str))
         self.assertTrue(isinstance(date_spelled["wkday_abbr"], str))
 
-    def test_normal_url_validator(self):
-        from plone.app.event.base import _normal_url_validator as validator
+    def test_event_url_validator(self):
+        from plone.app.event.dx.behaviors import IEventContact
+
+        validator = IEventContact["event_url"].constraint
 
         self.assertTrue(validator("http://example.com"))
         self.assertTrue(validator("https://example.com"))

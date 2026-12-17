@@ -1,0 +1,5 @@
+Use ``plone.base.download`` and ``plone.base.urls`` for downloading an ical url and validating urls.
+Importing from an ical url now follows at most 3 redirects, checking each new url.
+``plone.app.event.ical.importer.no_file_protocol_url`` is deprecated: use ``plone.base.urls.download_url_validator`` instead.
+A password in the ical url is hidden in log and status messages.
+@mauritsvanrees

@@ -92,11 +92,44 @@ class TestICALImportSettings(unittest.TestCase):
         self.browser.getControl(name="form.buttons.save").click()
         self.assertIn("URL not accepted", self.browser.contents)
 
-    def test_no_file_protocol_url(self):
-        # The no_file_protocol_url validator initially only checked for a file
-        # protocol.  We enhanced it with more checks.
-        from plone.app.event.ical.importer import no_file_protocol_url as validator
+    def test_password_hidden_in_log(self):
+        from plone.app.event.ical import importer
+        from unittest import mock
+
+        self.portal.invokeFactory("Folder", "f1")
+        f1 = self.portal["f1"]
+        f1_url = f1.absolute_url()
+        transaction.commit()
+        self.browser.open(f1_url + "/ical_import_settings/enable")
+        self.browser.getControl("Confirm action").click()
+
+        self.browser.open(f1_url + "/ical_import_settings")
+        self.browser.getControl(name="form.widgets.ical_url").value = (
+            "https://user:secret@example.org/events.ics"
+        )
+        with mock.patch.object(
+            importer, "download", side_effect=ValueError("failed")
+        ) as download:
+            with self.assertLogs(importer.logger, "ERROR") as logs:
+                self.browser.getControl("Save and Import").click()
+        # We do use the password for downloading.
+        download.assert_called_once_with(
+            "https://user:secret@example.org/events.ics",
+            importer.MAXIMUM_ICAL_IMPORT_SIZE_BYTES,
+        )
+        self.assertIn("Failed downloading Icalendar URL", self.browser.contents)
+        self.assertEqual(len(logs.records), 1)
+        message = logs.records[0].getMessage()
+        self.assertIn("https://user:***@example.org/events.ics", message)
+        self.assertNotIn("secret", message)
+
+    def test_ical_url_validator(self):
+        # The validator initially only checked for a file protocol.
+        # We enhanced it with more checks.
+        from plone.app.event.ical.importer import IIcalendarImportSettings
         from zope.interface import Invalid
+
+        validator = IIcalendarImportSettings["ical_url"].constraint
 
         self.assertTrue(validator("http://example.com"))
         self.assertTrue(validator("https://example.com"))
