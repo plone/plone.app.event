@@ -1,10 +1,11 @@
-from html import unescape
 from plone.app.event import _
 from plone.app.event import base
-from plone.app.event._download import _download
-from plone.app.event.base import _normal_url_validator
 from plone.app.event.base import AnnotationAdapter
 from plone.app.event.interfaces import IICalendarImportEnabled
+from plone.base.download import download
+from plone.base.urls import download_url_validator
+from plone.base.urls import link_url_validator
+from plone.base.urls import redact_url
 from plone.base.utils import safe_text
 from plone.event.interfaces import IEventAccessor
 from plone.event.utils import date_to_datetime
@@ -17,13 +18,13 @@ from plone.z3cform.layout import FormWrapper
 from Products.CMFCore.utils import getToolByName
 from Products.Five.browser import BrowserView
 from Products.statusmessages.interfaces import IStatusMessage
-from urllib.parse import urlsplit
 from z3c.form import button
 from z3c.form import field
 from z3c.form import form
 from zope import schema
 from zope.component import adapter
 from zope.container.interfaces import INameChooser
+from zope.deprecation import deprecated
 from zope.event import notify
 from zope.interface import alsoProvides
 from zope.interface import implementer
@@ -219,7 +220,7 @@ def ical_import(
         event.open_end = open_end
         event.location = location
         # Check that we have a safe url.
-        _normal_url_validator(url)
+        link_url_validator(url)
         event.event_url = url
         event.recurrence = rrule
         event.attendees = attendees
@@ -257,80 +258,28 @@ def ical_import(
     return {"count": count}
 
 
-def no_file_protocol_url(value):
-    """Validator for ical_url: we do not want file:// urls.
-
-    This opens up security issues.
-    There are actually more possible problems, so we take over some logic
-    from Products.isurlinportal.
-    This does mean the 'no_file_protocol_url' function name no longer
-    completely fits the code, but let's stick with it.
-    """
-    if not value:
-        # nothing to validate
-        return True
-    # lowercase for easier checking
-    url = value.lower()
-
-    # The normal url validator already does some basic checks.
-    _normal_url_validator(url)
-
-    # We want to go further than that.
-    domain = urlsplit(url).netloc
-
-    # We don't want to be used as a port checker.
-    if ":" in domain:
-        raise Invalid(_("URL not accepted"))
-
-    # We don't want to allow an external visitor to indirectly request
-    # content from localhost, or similar, like backend.
-    if "." not in domain:
-        raise Invalid(_("URL not accepted"))
-    if "host.docker.internal" in domain:
-        raise Invalid(_("URL not accepted"))
-
-    # Only proper domain names, not IP addresses.
-    # We don't want to allow access to private IP addresses.  We could
-    # explicitly check the defined ranges, but really it should be fine
-    # to only allow proper domain names.
-    try:
-        [int(part) for part in domain.split(".")]
-    except ValueError:
-        # At least one part is not an integer.
-        pass
-    else:
-        # All parts are integers.
-        raise Invalid(_("URL not accepted"))
-
-    # Someone may be doing tricks with escaped html code.
-    unescaped_url = unescape(url)
-    if unescaped_url != url:
-        # Check the unescaped url, then continue checking the current url.
-        no_file_protocol_url(unescaped_url)
-
-    return True
+# BBB: use plone.base.urls.download_url_validator.
+no_file_protocol_url = download_url_validator
+deprecated(
+    "no_file_protocol_url",
+    "no_file_protocol_url is deprecated and will be removed in Plone 7. "
+    "Use plone.base.urls.download_url_validator instead.",
+)
 
 
 def download_ical(url, limit=MAXIMUM_ICAL_IMPORT_SIZE_BYTES):
     """Download an ical from a url.
 
-    The url is trusted: you should have already validated this with the
-    no_file_protocol_url function.
+    This checks the url with ``plone.base.urls.download_url_validator``,
+    only connects to public IP addresses, uses a timeout, follows a few
+    redirects (checking each new url), and limits the size of what we read,
+    to avoid requesting a 2 GB file.
 
-    We add a timeout and limit the maximum data we read, to avoid requesting
-    a 2 GB file.  We only connect to public IP addresses.
-
-    This function may raise exceptions from the requests library, or raise its
-    own ValueErrors.  The caller should catch and handle this, if wanted.
-
-    See tests/test_download.py for tests with a local server.  Note that
-    downloading from a local server is refused, unless you switch off the
-    address check.
+    This function may raise exceptions from the requests library, or a
+    ValueError, for example ``plone.base.download.DownloadError``.
+    The caller should catch and handle this, if wanted.
     """
-    # Only connect to public IP addresses: the url validator only checks the
-    # host name, which may still resolve to an internal address.
-    # Do not follow redirects, otherwise that could circumvent our validator.
-    content, response = _download(url, limit)
+    content, response = download(url, limit)
     return content
 
 
@@ -352,7 +301,7 @@ class IIcalendarImportSettings(Interface):
             "ical_import_url_desc",
             default="URL to an external icalendar resource file.",
         ),
-        constraint=no_file_protocol_url,
+        constraint=download_url_validator,
         required=False,
     )
 
@@ -443,11 +392,12 @@ class IcalendarImportSettingsForm(form.Form):
                 ical_resource = ical_file.data
                 ical_import_from = ical_file.filename
             else:
-                ical_import_from = ical_url
+                # Hide a password in log and status messages.
+                ical_import_from = redact_url(ical_url)
                 try:
                     ical_resource = download_ical(ical_url)
                 except Exception:
-                    logger.exception("Failed downloading ical url %s", ical_url)
+                    logger.exception("Failed downloading ical url %s", ical_import_from)
                     IStatusMessage(self.request).addStatusMessage(
                         _(
                             "ical_import_download_error",

@@ -2,7 +2,6 @@
 
 from plone.app.dexterity.behaviors.metadata import ICategorization
 from plone.app.event import _
-from plone.app.event.base import _normal_url_validator
 from plone.app.event.base import default_end as default_end_dt
 from plone.app.event.base import default_start as default_start_dt
 from plone.app.event.base import default_timezone
@@ -17,6 +16,7 @@ from plone.app.event.dx.interfaces import IDXEventRecurrence
 from plone.app.textfield.value import RichTextValue
 from plone.autoform import directives
 from plone.autoform.interfaces import IFormFieldProvider
+from plone.base.urls import link_url_validator
 from plone.base.utils import safe_text
 from plone.event.interfaces import IEventAccessor
 from plone.event.interfaces import IRecurrenceSupport
@@ -229,7 +229,7 @@ class IEventContact(model.Schema):
             default="Web address with more info about the event. "
             "Add http:// for external links.",
         ),
-        constraint=_normal_url_validator,
+        constraint=link_url_validator,
         required=False,
         default=None,
     )
