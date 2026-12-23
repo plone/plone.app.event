@@ -8,6 +8,17 @@ Changelog
 
 .. towncrier release notes start
 
+5.2.6 (2026-12-23)
+------------------
+
+Internal:
+
+
+- Update configuration files.
+  Drop Python 3.8.
+  [plone devs]
+
+
 5.2.5 (2026-12-15)
 ------------------
 

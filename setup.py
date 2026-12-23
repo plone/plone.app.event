@@ -2,7 +2,7 @@ from pathlib import Path
 from setuptools import find_packages
 from setuptools import setup
 
-version = "5.2.6.dev0"
+version = "5.2.6"
 
 
 long_description = "\n\n".join(
